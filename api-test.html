@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurant API test</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 700px;
+      margin: 30px auto;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    button {
+      padding: 12px 18px;
+      font-size: 16px;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f1f1f1;
+      padding: 12px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Restaurant API test</h1>
+  <p>Press the button to test the menu API.</p>
+  <button id="test">Test API</button>
+  <h2>Result</h2>
+  <pre id="result">Waiting for test...</pre>
+
+  <script>
+    const BASE_URL =
+      "https://aromimenu.cgisaas.fi/VaasaAromieMenus/FI/Default/Teese/HuutoniemiK/api/Common/Restaurant/RestaurantMeals";
+
+    const result = document.getElementById("result");
+
+    function isoDate(date, end = false) {
+      const d = new Date(date);
+      if (end) d.setUTCHours(23, 59, 59, 999);
+      else d.setUTCHours(0, 0, 0, 0);
+      return d.toISOString();
+    }
+
+    document.getElementById("test").addEventListener("click", async () => {
+      result.textContent = "Sending request...";
+
+      const today = new Date();
+      const start = new Date(today);
+      start.setUTCDate(start.getUTCDate() - 7);
+      const end = new Date(today);
+      end.setUTCDate(end.getUTCDate() + 7);
+
+      const params = new URLSearchParams({
+        Id: "bb2518c1-26d4-4e93-9829-347d21571ffd",
+        StartDate: isoDate(start),
+        EndDate: isoDate(end, true)
+      });
+
+      const payload = {
+        Id: "58fae24b-4cb4-4e0e-80c1-152cb0101cbd",
+        DinerGroupId: "2007eba7-8dd3-45af-98b6-9ed075159e95",
+        NutrientGroupId: "0ea0ee0d-22c9-4e49-8a7b-8de201ddaf84",
+        DietGroupId: "23d625e5-46f3-408b-8889-fb22b225511b",
+        FilterDietGroupId: "23d625e5-46f3-408b-8889-fb22b225511b",
+        DietId: null,
+        ConceptId: "133c2395-5aee-45dd-9e26-6b6b2393eb9a",
+        Name: "Alakoulu",
+        Code: "Alakoulu",
+        RestaurantId: "bb2518c1-26d4-4e93-9829-347d21571ffd",
+        UniqueCode: "Alakoulu",
+        IndexNumber: 40,
+        NameOrCode: "Alakoulu",
+        WeekDays: ["1", "2", "3", "4", "5", "6"],
+        WeekDay0: false,
+        WeekDay1: true,
+        WeekDay2: true,
+        WeekDay3: true,
+        WeekDay4: true,
+        WeekDay5: true,
+        WeekDay6: true,
+        DietType: null,
+        IsActiveSuitability: false,
+        SuitabilityDietIds: []
+      };
+
+      try {
+        const response = await fetch(BASE_URL + "?" + params, {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        result.textContent = "HTTP status: " + response.status +
+          "\n\nReading response...";
+
+        const text = await response.text();
+
+        if (!response.ok) {
+          result.textContent = "HTTP error: " + response.status +
+            "\n\n" + text.slice(0, 3000);
+          return;
+        }
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          result.textContent = "Response was not JSON:\n\n" +
+            text.slice(0, 3000);
+          return;
+        }
+
+        result.textContent =
+          "SUCCESS! API request worked.\n\n" +
+          "Top-level type: " +
+          (Array.isArray(data) ? "Array" : typeof data) +
+          "\nMenu entries: " +
+          (Array.isArray(data) ? data.length : "See JSON below") +
+          "\n\nSample response:\n" +
+          JSON.stringify(data, null, 2).slice(0, 10000);
+
+      } catch (error) {
+        result.textContent =
+          "REQUEST FAILED\n\n" +
+          error.name + ": " + error.message +
+          "\n\nThis may be a CORS restriction or a network error.";
+      }
+    });
+  </script>
+</body>
+</html>
